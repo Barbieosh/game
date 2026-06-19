@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEON RUNNER : CYBERPUNK TETRIS</title>
+  <!-- Google Fonts 미래형 폰트 연동 -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #05020c;
+      --panel-bg: rgba(13, 8, 30, 0.7);
+      --panel-border: rgba(0, 240, 255, 0.3);
+      --neon-blue: #00f0ff;
+      --neon-pink: #ff007f;
+      --neon-green: #00ff66;
+      --neon-yellow: #ffdf00;
+      --neon-purple: #cc00ff;
+      --neon-orange: #ff9000;
+      --neon-red: #ff0055;
+      --text-glow: 0 0 10px rgba(0, 240, 255, 0.6), 0 0 20px rgba(0, 240, 255, 0.4);
+      --pink-glow: 0 0 10px rgba(255, 0, 127, 0.6), 0 0 20px rgba(255, 0, 127, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      background-image: 
+        radial-gradient(circle at 50% 50%, #150a30 0%, #05020c 100%),
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+      background-size: 100% 100%, 100% 4px, 6px 100%;
+      color: #fff;
+      font-family: 'Rajdhani', 'Orbitron', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* 네온 그리드 배경 연출 (장식용) */
+    .bg-grid {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 40%;
+      background: linear-gradient(transparent, rgba(13, 8, 30, 0.8)),
+                  perspective(500px) rotateX(60deg) 
+                  linear-gradient(90deg, rgba(0, 240, 255, 0.1) 1px, transparent 1px),
+                  perspective(500px) rotateX(60deg) 
+                  linear-gradient(0deg, rgba(0, 240, 255, 0.1) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .game-container {
+      position: relative;
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+      padding: 20px;
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 16px;
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.15), inset 0 0 20px rgba(0, 240, 255, 0.05);
+      backdrop-filter: blur(10px);
+      z-index: 1;
+      max-width: 95vw;
+    }
+
+    /* 글리치 헤더 타이틀 */
+    header {
+      text-align: center;
+      margin-bottom: 15px;
+      z-index: 1;
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      color: #fff;
+      text-shadow: var(--text-glow);
+      position: relative;
+      display: inline-block;
+    }
+
+    h1::before, h1::after {
+      content: "NEON TETRIS";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-color);
+    }
+
+    h1::before {
+      left: 2px;
+      text-shadow: -2px 0 var(--neon-pink);
+      clip: rect(44px, 450px, 56px, 0);
+      animation: glitch-anim 5s infinite linear alternate-reverse;
+    }
+
+    h1::after {
+      left: -2px;
+      text-shadow: -2px 0 var(--neon-blue), 0 2px var(--neon-pink);
+      clip: rect(85px, 450px, 140px, 0);
+      animation: glitch-anim2 5s infinite linear alternate-reverse;
+    }
+
+    @keyframes glitch-anim {
+      0% { clip: rect(31px, 9999px, 94px, 0); }
+      10% { clip: rect(112px, 9999px, 76px, 0); }
+      20% { clip: rect(85px, 9999px, 5px, 0); }
+      30% { clip: rect(27px, 9999px, 115px, 0); }
+      40% { clip: rect(73px, 9999px, 29px, 0); }
+      50% { clip: rect(118px, 9999px, 145px, 0); }
+      60% { clip: rect(9px, 9999px, 63px, 0); }
+      70% { clip: rect(54px, 9999px, 122px, 0); }
+      80% { clip: rect(88px, 9999px, 98px, 0); }
+      90% { clip: rect(142px, 9999px, 12px, 0); }
+      100% { clip: rect(67px, 9999px, 83px, 0); }
+    }
+
+    @keyframes glitch-anim2 {
+      0% { clip: rect(76px, 9999px, 116px, 0); }
+      11% { clip: rect(12px, 9999px, 115px, 0); }
+      22% { clip: rect(147px, 9999px, 56px, 0); }
+      33% { clip: rect(3px, 9999px, 99px, 0); }
+      44% { clip: rect(125px, 9999px, 24px, 0); }
+      55% { clip: rect(88px, 9999px, 120px, 0); }
+      66% { clip: rect(4px, 9999px, 34px, 0); }
+      77% { clip: rect(132px, 9999px, 102px, 0); }
+      88% { clip: rect(99px, 9999px, 77px, 0); }
+      99% { clip: rect(25px, 9999px, 148px, 0); }
+      100% { clip: rect(110px, 9999px, 80px, 0); }
+    }
+
+    /* 패널 공통 스타일 */
+    .panel {
+      background: rgba(8, 4, 18, 0.9);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-width: 130px;
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+    }
+
+    .panel-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--neon-blue);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      text-shadow: var(--text-glow);
+    }
+
+    /* 메인 보드 스타일 */
+    .board-container {
+      position: relative;
+      border: 2px solid var(--neon-blue);
+      border-radius: 8px;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+      overflow: hidden;
+    }
+
+    #gameBoard {
+      display: block;
+      background: #020105;
+    }
+
+    /* 서브 캔버스 스타일 (Hold, Next) */
+    .mini-canvas-container {
+      border: 1px solid rgba(255, 0, 127, 0.4);
+      background: #020105;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 15px;
+      box-shadow: 0 0 10px rgba(255, 0, 127, 0.1);
+    }
+
+    #holdCanvas, #nextCanvas {
+      display: block;
+      background: #020105;
+    }
+
+    /* 우측 상태 스탯 */
+    .stats-group {
+      width: 100%;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stat-box {
+      width: 100%;
+      border-bottom: 1px dashed rgba(0, 240, 255, 0.2);
+      padding-bottom: 8px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.5);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+    }
+
+    .stat-value.highlight {
+      color: var(--neon-pink);
+      text-shadow: var(--pink-glow);
+    }
+
+    /* 조작 안내 패널 */
+    .controls-panel {
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.6);
+      width: 100%;
+      margin-top: 15px;
+    }
+
+    .controls-panel table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .controls-panel td {
+      padding: 4px 0;
+    }
+
+    .key {
+      display: inline-block;
+      padding: 2px 6px;
+      background: #20173a;
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      border-radius: 4px;
+      font-family: 'Orbitron', sans-serif;
+      color: var(--neon-blue);
+      text-align: center;
+      margin-right: 5px;
+      box-shadow: 0 0 5px rgba(0, 240, 255, 0.2);
+    }
+
+    /* 모바일 전용 가상 키패드 */
+    .mobile-controls {
+      display: none;
+      width: 100%;
+      max-width: 480px;
+      margin-top: 15px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      padding: 5px;
+      z-index: 1;
+    }
+
+    .btn-mobile {
+      background: rgba(18, 10, 36, 0.8);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      color: #fff;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.2rem;
+      font-weight: bold;
+      padding: 15px 5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.1);
+      transition: all 0.1s ease;
+      touch-action: manipulation;
+    }
+
+    .btn-mobile:active {
+      background: var(--neon-blue);
+      color: #000;
+      box-shadow: 0 0 15px var(--neon-blue);
+      transform: scale(0.95);
+    }
+
+    .btn-mobile.btn-action {
+      border-color: var(--neon-pink);
+      box-shadow: 0 0 10px rgba(255, 0, 127, 0.1);
+    }
+
+    .btn-mobile.btn-action:active {
+      background: var(--neon-pink);
+      color: #fff;
+      box-shadow: 0 0 15px var(--neon-pink);
+    }
+
+    /* 오디오 설정 & 헬프 버튼 */
+    .top-bar {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      display: flex;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .icon-btn {
+      background: rgba(18, 10, 36, 0.8);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      color: #fff;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: bold;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.15);
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--neon-blue);
+      box-shadow: var(--text-glow);
+    }
+
+    .icon-btn.muted {
+      border-color: var(--neon-red);
+      color: var(--neon-red);
+      box-shadow: 0 0 10px rgba(255, 0, 85, 0.2);
+    }
+
+    /* 오버레이 화면 (Start, Pause, GameOver) */
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(5, 2, 12, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .overlay-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--neon-pink);
+      text-shadow: var(--pink-glow);
+      margin-bottom: 20px;
+      animation: pulse 2s infinite ease-in-out;
+    }
+
+    .overlay-subtitle {
+      font-size: 1rem;
+      color: rgba(255, 255, 255, 0.7);
+      margin-bottom: 30px;
+      max-width: 280px;
+      line-height: 1.4;
+    }
+
+    .btn-start {
+      background: transparent;
+      border: 2px solid var(--neon-blue);
+      border-radius: 30px;
+      color: var(--neon-blue);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      padding: 12px 35px;
+      cursor: pointer;
+      letter-spacing: 2px;
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .btn-start:hover {
+      background: var(--neon-blue);
+      color: #000;
+      box-shadow: 0 0 25px var(--neon-blue);
+      transform: scale(1.05);
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.05); opacity: 0.85; }
+    }
+
+    /* 콤보 피드백 안내 텍스트 */
+    .combo-text {
+      position: absolute;
+      pointer-events: none;
+      color: var(--neon-green);
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.8rem;
+      text-shadow: 0 0 10px rgba(0, 255, 102, 0.8);
+      z-index: 4;
+      animation: combo-anim 0.8s forwards ease-out;
+    }
+
+    @keyframes combo-anim {
+      0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+      20% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+      80% { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -150%) scale(0.8); opacity: 0; }
+    }
+
+    /* 미디어 쿼리 - 태블릿 및 모바일 최적화 */
+    @media (max-width: 768px) {
+      body {
+        justify-content: flex-start;
+        padding-top: 50px;
+      }
+      h1 {
+        font-size: 1.8rem;
+      }
+      .game-container {
+        flex-direction: column;
+        gap: 10px;
+        padding: 10px;
+      }
+      .panel {
+        flex-direction: row;
+        width: 100%;
+        min-width: unset;
+        justify-content: space-around;
+        padding: 10px;
+      }
+      .panel-title {
+        margin-bottom: 0;
+        display: none; /* 모바일에서 텍스트 축소 */
+      }
+      .mini-canvas-container {
+        margin-bottom: 0;
+      }
+      .stats-group {
+        flex-direction: row;
+        gap: 15px;
+        margin-top: 0;
+        width: auto;
+      }
+      .stat-box {
+        border-bottom: none;
+        border-right: 1px dashed rgba(0, 240, 255, 0.2);
+        padding-bottom: 0;
+        padding-right: 15px;
+        min-width: 60px;
+      }
+      .stat-box:last-child {
+        border-right: none;
+      }
+      .controls-panel {
+        display: none;
+      }
+      .mobile-controls {
+        display: grid;
+      }
+      .top-bar {
+        top: 8px;
+        right: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-grid"></div>
+
+  <header>
+    <h1>Neon Tetris</h1>
+  </header>
+
+  <div class="top-bar">
+    <button class="icon-btn" id="soundBtn">
+      <span id="soundIcon">🔊</span> SOUND
+    </button>
+  </div>
+
+  <div class="game-container">
+    <!-- 왼쪽 패널 (Hold & 컨트롤 설명) -->
+    <div class="panel" id="leftPanel">
+      <div class="panel-title">HOLD</div>
+      <div class="mini-canvas-container">
+        <canvas id="holdCanvas" width="96" height="96"></canvas>
+      </div>
+      
+      <div class="controls-panel">
+        <div class="panel-title" style="margin-top: 10px;">CONTROLS</div>
+        <table>
+          <tr><td><span class="key">←</span><span class="key">→</span></td><td>이동</td></tr>
+          <tr><td><span class="key">↑</span></td><td>회전</td></tr>
+          <tr><td><span class="key">↓</span></td><td>소프트 드롭</td></tr>
+          <tr><td><span class="key">Space</span></td><td>하드 드롭</td></tr>
+          <tr><td><span class="key">Shift</span> / <span class="key">C</span></td><td>홀드</td></tr>
+          <tr><td><span class="key">P</span> / <span class="key">ESC</span></td><td>일시정지</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- 중앙 게임판 -->
+    <div class="board-container">
+      <canvas id="gameBoard" width="320" height="640"></canvas>
+
+      <!-- 시작 화면 오버레이 -->
+      <div class="overlay active" id="startOverlay">
+        <div class="overlay-title">NEON TETRIS</div>
+        <div class="overlay-subtitle">사이버펑크 네온 비주얼과 자체 합성 신스 오디오가 적용된 고해상도 게임입니다. 시작하려면 아래 버튼을 누르세요.</div>
+        <button class="btn-start" id="startBtn">START SYSTEM</button>
+      </div>
+
+      <!-- 일시정지 화면 오버레이 -->
+      <div class="overlay" id="pauseOverlay">
+        <div class="overlay-title" style="color: var(--neon-blue); text-shadow: var(--text-glow);">PAUSED</div>
+        <div class="overlay-subtitle">잠시 정지되었습니다. 돌아가려면 아래 버튼을 누르거나 P 키를 누르세요.</div>
+        <button class="btn-start" id="resumeBtn">RESUME</button>
+      </div>
+
+      <!-- 게임오버 화면 오버레이 -->
+      <div class="overlay" id="gameOverOverlay">
+        <div class="overlay-title">SYSTEM ERROR</div>
+        <div class="overlay-subtitle" style="color: var(--neon-red);">GAME OVER</div>
+        <div class="stat-box" style="border: none; margin-bottom: 20px;">
+          <div class="stat-label">FINAL SCORE</div>
+          <div class="stat-value highlight" id="finalScoreVal">000000</div>
+        </div>
+        <button class="btn-start" id="restartBtn">REBOOT</button>
+      </div>
+    </div>
+
+    <!-- 오른쪽 패널 (Next & 스탯) -->
+    <div class="panel" id="rightPanel">
+      <div class="panel-title">NEXT</div>
+      <div class="mini-canvas-container">
+        <canvas id="nextCanvas" width="96" height="96"></canvas>
+      </div>
+
+      <div class="stats-group">
+        <div class="stat-box">
+          <div class="stat-label">SCORE</div>
+          <div id="scoreVal" class="stat-value highlight">000000</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">LEVEL</div>
+          <div id="levelVal" class="stat-value">01</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">LINES</div>
+          <div id="linesVal" class="stat-value">000</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모바일 가상 패드 -->
+  <div class="mobile-controls">
+    <button class="btn-mobile btn-action" id="btnMHold">HOLD</button>
+    <button class="btn-mobile" id="btnMLeft">◀</button>
+    <button class="btn-mobile" id="btnMRotate">▲</button>
+    <button class="btn-mobile" id="btnMRight">▶</button>
+    <button class="btn-mobile btn-action" id="btnMDrop">⚡</button>
+  </div>
+
+  <!-- JavaScript 게임 로직 -->
+  <script>
+    // --- 오디오 시스템 (Web Audio API) ---
+    class SoundSynth {
+      constructor() {
+        this.ctx = null;
+        this.bgmTimer = null;
+        this.muted = false;
+        this.bgmIndex = 0;
+        
+        // 신스웨이브 루프 노트 정의 (Am - F - C - G 진행)
+        this.bassNotes = [
+          // Am (A2 = 110Hz)
+          110, 110, 110, 110, 110, 110, 110, 110,
+          // F (F2 = 87.31Hz)
+          87.31, 87.31, 87.31, 87.31, 87.31, 87.31, 87.31, 87.31,
+          // C (C3 = 130.81Hz)
+          130.81, 130.81, 130.81, 130.81, 130.81, 130.81, 130.81, 130.81,
+          // G (G2 = 98Hz)
+          98, 98, 98, 98, 98, 98, 98, 98
+        ];
+        
+        this.melodyNotes = [
+          // A minor 분위기의 멜로디
+          220, 261.63, 329.63, 440, 392, 329.63, 261.63, 293.66,
+          349.23, 440, 523.25, 659.25, 587.33, 440, 349.23, 392,
+          261.63, 329.63, 392, 523.25, 493.88, 392, 329.63, 349.23,
+          293.66, 392, 493.88, 587.33, 523.25, 493.88, 392, 329.63
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+          this.startBgm();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) {
+          if (this.ctx) this.ctx.suspend();
+        } else {
+          this.init();
+          if (this.ctx) this.ctx.resume();
+        }
+        return this.muted;
+      }
+
+      playSFX(type) {
+        if (this.muted || !this.ctx) return;
+        
+        const now = this.ctx.currentTime;
+        
+        if (type === 'move') {
+          // 아주 짧은 통과음
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(100, now + 0.05);
+          
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 0.05);
+          
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } 
+        else if (type === 'rotate') {
+          // 피치가 튀는 짧은 효과음
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(250, now);
+          osc.frequency.exponentialRampToValueAtTime(450, now + 0.08);
+          
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
+          
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        }
+        else if (type === 'lock') {
+          // 쿵 하고 얹어지는 소리
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(120, now);
+          osc.frequency.linearRampToValueAtTime(40, now + 0.15);
+          
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+          
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
+        else if (type === 'drop') {
+          // 하드드롭용 강한 베이스 붐
+          const osc = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(100, now);
+          osc.frequency.exponentialRampToValueAtTime(30, now + 0.25);
+
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(80, now);
+          osc2.frequency.linearRampToValueAtTime(30, now + 0.2);
+          
+          gain.gain.setValueAtTime(0.4, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+          
+          osc.connect(gain);
+          osc2.connect(gain);
+          gain.connect(this.ctx.destination);
+          
+          osc.start(now);
+          osc2.start(now);
+          osc.stop(now + 0.25);
+          osc2.stop(now + 0.25);
+        }
+        else if (type === 'clear') {
+          // 라인 클리어 시의 레이저 + 화려한 폭발 사운드
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1500, now);
+          filter.frequency.exponentialRampToValueAtTime(100, now + 0.4);
+
+          // 1. 노이즈 (폭발음용)
+          const bufferSize = this.ctx.sampleRate * 0.4;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const noiseGain = this.ctx.createGain();
+          noiseGain.gain.setValueAtTime(0.35, now);
+          noiseGain.gain.linearRampToValueAtTime(0.01, now + 0.4);
+
+          // 2. 신스 레이저 피치음
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.35);
+
+          const oscGain = this.ctx.createGain();
+          oscGain.gain.setValueAtTime(0.2, now);
+          oscGain.gain.linearRampToValueAtTime(0.01, now + 0.35);
+
+          noise.connect(noiseGain);
+          noiseGain.connect(filter);
+          
+          osc.connect(oscGain);
+          oscGain.connect(filter);
+
+          filter.connect(this.ctx.destination);
+
+          noise.start(now);
+          osc.start(now);
+          noise.stop(now + 0.4);
+          osc.stop(now + 0.4);
+        }
+        else if (type === 'gameover') {
+          // 음이 내려가며 터지는 새드 신스
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(55, now + 1.0);
+          
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 1.0);
+          
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 1.0);
+        }
+      }
+
+      startBgm() {
+        if (this.bgmTimer) return;
+        
+        let step = 0;
+        const scheduleNext = () => {
+          if (this.muted || !this.ctx) return;
+          
+          const now = this.ctx.currentTime;
+          const tempo = 0.15; // 8분음표 간격 (100 BPM 내외)
+          
+          // --- 베이스라인 재생 ---
+          const bassIdx = Math.floor(step / 2) % this.bassNotes.length;
+          const bassFreq = this.bassNotes[bassIdx];
+          
+          // 8분음표마다 베이스 펄스 연주
+          const bassOsc = this.ctx.createOscillator();
+          const bassGain = this.ctx.createGain();
+          const bassFilter = this.ctx.createBiquadFilter();
+          
+          bassOsc.type = 'sawtooth';
+          bassOsc.frequency.setValueAtTime(bassFreq, now);
+          
+          bassFilter.type = 'lowpass';
+          bassFilter.frequency.setValueAtTime(280, now); // 먹먹한 신스베이스 효과
+          
+          bassGain.gain.setValueAtTime(0.06, now);
+          bassGain.gain.linearRampToValueAtTime(0.001, now + tempo - 0.02);
+          
+          bassOsc.connect(bassFilter);
+          bassFilter.connect(bassGain);
+          bassGain.connect(this.ctx.destination);
+          
+          bassOsc.start(now);
+          bassOsc.stop(now + tempo);
+
+          // --- 드럼 (비트) 루프 ---
+          // 4분음표 비트
+          if (step % 2 === 0) {
+            // Kick (쿵) - 매 홀수 4분음표
+            const kickOsc = this.ctx.createOscillator();
+            const kickGain = this.ctx.createGain();
+            kickOsc.frequency.setValueAtTime(100, now);
+            kickOsc.frequency.exponentialRampToValueAtTime(30, now + 0.1);
+            
+            kickGain.gain.setValueAtTime(0.12, now);
+            kickGain.gain.linearRampToValueAtTime(0.01, now + 0.1);
+            
+            kickOsc.connect(kickGain);
+            kickGain.connect(this.ctx.destination);
+            kickOsc.start(now);
+            kickOsc.stop(now + 0.1);
+          }
+          if (step % 4 === 2) {
+            // Snare (탁) - 매 2, 4번째 4분음표
+            const bufferSize = this.ctx.sampleRate * 0.08;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = Math.random() * 2 - 1;
+            }
+            const snareNode = this.ctx.createBufferSource();
+            snareNode.buffer = buffer;
+            
+            const snareFilter = this.ctx.createBiquadFilter();
+            snareFilter.type = 'bandpass';
+            snareFilter.frequency.value = 1000;
+            
+            const snareGain = this.ctx.createGain();
+            snareGain.gain.setValueAtTime(0.05, now);
+            snareGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            
+            snareNode.connect(snareFilter);
+            snareFilter.connect(snareGain);
+            snareGain.connect(this.ctx.destination);
+            
+            snareNode.start(now);
+            snareNode.stop(now + 0.08);
+          }
+
+          // --- 가벼운 멜로디 루프 ---
+          // 16스텝 단위로 엇박 또는 리듬 쪼개기
+          if (step % 4 === 0 && Math.random() > 0.4) {
+            const melIdx = Math.floor(step / 4) % this.melodyNotes.length;
+            const melFreq = this.melodyNotes[melIdx];
+            
+            const melOsc = this.ctx.createOscillator();
+            const melGain = this.ctx.createGain();
+            const delay = this.ctx.createDelay();
+            const feedback = this.ctx.createGain();
+            
+            melOsc.type = 'triangle';
+            melOsc.frequency.setValueAtTime(melFreq, now);
+            
+            melGain.gain.setValueAtTime(0.03, now);
+            melGain.gain.exponentialRampToValueAtTime(0.001, now + tempo * 2);
+            
+            // 딜레이(에코) 이펙트 추가로 공간감 연출
+            delay.delayTime.value = 0.2;
+            feedback.gain.value = 0.3;
+            
+            melOsc.connect(melGain);
+            melGain.connect(this.ctx.destination);
+            
+            // 에코 피드백 루프 연결
+            melGain.connect(delay);
+            delay.connect(feedback);
+            feedback.connect(delay);
+            delay.connect(this.ctx.destination);
+            
+            melOsc.start(now);
+            melOsc.stop(now + tempo * 2);
+          }
+
+          step++;
+          this.bgmTimer = setTimeout(scheduleNext, tempo * 1000);
+        };
+        
+        scheduleNext();
+      }
+
+      stopBgm() {
+        if (this.bgmTimer) {
+          clearTimeout(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+    }
+
+    const sound = new SoundSynth();
+
+    // --- 테트리스 핵심 엔진 ---
+    const BOARD_ROWS = 20;
+    const BOARD_COLS = 10;
+    const BLOCK_SIZE = 32;
+
+    const SHAPES = {
+      'I': [[0,0,0,0], [1,1,1,1], [0,0,0,0], [0,0,0,0]],
+      'J': [[1,0,0], [1,1,1], [0,0,0]],
+      'L': [[0,0,1], [1,1,1], [0,0,0]],
+      'O': [[1,1], [1,1]],
+      'S': [[0,1,1], [1,1,0], [0,0,0]],
+      'T': [[0,1,0], [1,1,1], [0,0,0]],
+      'Z': [[1,1,0], [0,1,1], [0,0,0]]
+    };
+
+    const COLORS = {
+      'I': { base: '#00f0ff', glow: 'rgba(0, 240, 255, 0.8)', dark: '#005f66' },
+      'J': { base: '#0055ff', glow: 'rgba(0, 85, 255, 0.8)', dark: '#002266' },
+      'L': { base: '#ffaa00', glow: 'rgba(255, 170, 0, 0.8)', dark: '#664400' },
+      'O': { base: '#ffdf00', glow: 'rgba(255, 223, 0, 0.8)', dark: '#665900' },
+      'S': { base: '#00ff66', glow: 'rgba(0, 255, 102, 0.8)', dark: '#006629' },
+      'T': { base: '#cc00ff', glow: 'rgba(204, 0, 255, 0.8)', dark: '#520066' },
+      'Z': { base: '#ff0055', glow: 'rgba(255, 0, 85, 0.8)', dark: '#660022' }
+    };
+
+    class Game {
+      constructor() {
+        this.boardCanvas = document.getElementById('gameBoard');
+        this.boardCtx = this.boardCanvas.getContext('2d');
+        this.holdCanvas = document.getElementById('holdCanvas');
+        this.holdCtx = this.holdCanvas.getContext('2d');
+        this.nextCanvas = document.getElementById('nextCanvas');
+        this.nextCtx = this.nextCanvas.getContext('2d');
+
+        this.grid = Array.from({ length: BOARD_ROWS }, () => Array(BOARD_COLS).fill(0));
+        
+        this.currentPiece = null;
+        this.nextPieceType = null;
+        this.holdPieceType = null;
+        this.hasHeld = false;
+
+        this.bag = [];
+        this.score = 0;
+        this.level = 1;
+        this.lines = 0;
+        
+        this.isPlaying = false;
+        this.isPaused = false;
+        this.isGameOver = false;
+
+        this.dropCounter = 0;
+        this.dropInterval = 1000; // ms
+        this.lastTime = 0;
+        this.lockDelayCounter = 0;
+        this.isLocking = false;
+
+        // 시각 효과용
+        this.particles = [];
+        this.shakeDuration = 0;
+        this.shakeIntensity = 0;
+
+        // UI 캐싱
+        this.scoreEl = document.getElementById('scoreVal');
+        this.levelEl = document.getElementById('levelVal');
+        this.linesEl = document.getElementById('linesVal');
+        this.finalScoreEl = document.getElementById('finalScoreVal');
+
+        // 오버레이 캐싱
+        this.startOverlay = document.getElementById('startOverlay');
+        this.pauseOverlay = document.getElementById('pauseOverlay');
+        this.gameOverOverlay = document.getElementById('gameOverOverlay');
+
+        this.initEvents();
+      }
+
+      initEvents() {
+        // 시작 / 재시작 버튼
+        document.getElementById('startBtn').addEventListener('click', () => this.start());
+        document.getElementById('resumeBtn').addEventListener('click', () => this.togglePause());
+        document.getElementById('restartBtn').addEventListener('click', () => this.start());
+
+        // 키보드 조작
+        window.addEventListener('keydown', (e) => {
+          if (!this.isPlaying || this.isGameOver) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              this.start();
+            }
+            return;
+          }
+
+          if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
+            this.togglePause();
+            return;
+          }
+
+          if (this.isPaused) return;
+
+          switch (e.key) {
+            case 'ArrowLeft':
+              this.movePiece(-1);
+              break;
+            case 'ArrowRight':
+              this.movePiece(1);
+              break;
+            case 'ArrowDown':
+              this.moveDown();
+              break;
+            case 'ArrowUp':
+              this.rotatePiece();
+              break;
+            case ' ':
+              this.hardDrop();
+              break;
+            case 'Shift':
+            case 'c':
+            case 'C':
+              this.holdPiece();
+              break;
+          }
+        });
+
+        // 모바일 터치 컨트롤 바인딩
+        const bindTouch = (id, action) => {
+          const btn = document.getElementById(id);
+          btn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!this.isPlaying || this.isPaused || this.isGameOver) return;
+            if (navigator.vibrate) navigator.vibrate(20);
+            action();
+          });
+          btn.addEventListener('click', (e) => {
+            // 마우스 클릭도 대응
+            if (e.pointerType === 'touch') return;
+            if (!this.isPlaying || this.isPaused || this.isGameOver) return;
+            action();
+          });
+        };
+
+        bindTouch('btnMLeft', () => this.movePiece(-1));
+        bindTouch('btnMRight', () => this.movePiece(1));
+        bindTouch('btnMRotate', () => this.rotatePiece());
+        bindTouch('btnMDrop', () => this.hardDrop());
+        bindTouch('btnMHold', () => this.holdPiece());
+
+        // 소리 온/오프 버튼
+        const soundBtn = document.getElementById('soundBtn');
+        const soundIcon = document.getElementById('soundIcon');
+        soundBtn.addEventListener('click', () => {
+          const isMuted = sound.toggleMute();
+          if (isMuted) {
+            soundBtn.classList.add('muted');
+            soundIcon.textContent = '🔇';
+          } else {
+            soundBtn.classList.remove('muted');
+            soundIcon.textContent = '🔊';
+          }
+        });
+      }
+
+      start() {
+        sound.init(); // 브라우저 제약 우회를 위한 초기화
+        
+        this.grid = Array.from({ length: BOARD_ROWS }, () => Array(BOARD_COLS).fill(0));
+        this.bag = [];
+        this.score = 0;
+        this.level = 1;
+        this.lines = 0;
+        this.dropInterval = 1000;
+        this.holdPieceType = null;
+        this.hasHeld = false;
+        this.isPlaying = true;
+        this.isPaused = false;
+        this.isGameOver = false;
+        this.particles = [];
+
+        this.updateStats();
+        
+        // 오버레이 숨기기
+        this.startOverlay.classList.remove('active');
+        this.pauseOverlay.classList.remove('active');
+        this.gameOverOverlay.classList.remove('active');
+
+        this.nextPieceType = this.pullFromBag();
+        this.spawnPiece();
+
+        this.lastTime = performance.now();
+        requestAnimationFrame((t) => this.gameLoop(t));
+      }
+
+      spawnPiece() {
+        const type = this.nextPieceType;
+        this.nextPieceType = this.pullFromBag();
+
+        const shape = SHAPES[type];
+        // 블록의 시작 좌표 (가운데 상단)
+        const x = Math.floor((BOARD_COLS - shape[0].length) / 2);
+        const y = type === 'I' ? -1 : 0;
+
+        this.currentPiece = {
+          type,
+          shape: JSON.parse(JSON.stringify(shape)),
+          x,
+          y
+        };
+
+        this.hasHeld = false;
+        this.isLocking = false;
+
+        // 생성 직후 부딪혔는지 검사 -> 바로 블록 위까지 꽉 찬 상태라면 게임오버
+        if (this.checkCollision(this.currentPiece.x, this.currentPiece.y, this.currentPiece.shape)) {
+          this.gameOver();
+        }
+
+        this.drawNext();
+        this.drawHold();
+      }
+
+      pullFromBag() {
+        if (this.bag.length === 0) {
+          const pieces = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
+          // 피셔-예이츠 셔플
+          for (let i = pieces.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pieces[i], pieces[j]] = [pieces[j], pieces[i]];
+          }
+          this.bag = pieces;
+        }
+        return this.bag.pop();
+      }
+
+      movePiece(dir) {
+        if (!this.currentPiece) return;
+        if (!this.checkCollision(this.currentPiece.x + dir, this.currentPiece.y, this.currentPiece.shape)) {
+          this.currentPiece.x += dir;
+          sound.playSFX('move');
+          
+          if (this.isLocking) {
+            this.lockDelayCounter = 0; // 조작 시 잠금 지연 갱신
+          }
+        }
+      }
+
+      moveDown() {
+        if (!this.currentPiece) return;
+        if (!this.checkCollision(this.currentPiece.x, this.currentPiece.y + 1, this.currentPiece.shape)) {
+          this.currentPiece.y++;
+          this.dropCounter = 0;
+          return true;
+        } else {
+          this.triggerLockDelay();
+          return false;
+        }
+      }
+
+      hardDrop() {
+        if (!this.currentPiece) return;
+        let droppedLines = 0;
+        while (!this.checkCollision(this.currentPiece.x, this.currentPiece.y + 1, this.currentPiece.shape)) {
+          this.currentPiece.y++;
+          droppedLines++;
+        }
+        this.score += droppedLines * 2;
+        this.updateStats();
+        
+        sound.playSFX('drop');
+        this.triggerScreenShake(12, 6); // 쿵 하는 화면 흔들림 효과
+        this.lockPiece();
+      }
+
+      rotatePiece() {
+        if (!this.currentPiece) return;
+        const matrix = this.currentPiece.shape;
+        const n = matrix.length;
+        
+        // 90도 회전
+        const rotated = Array.from({ length: n }, () => Array(n).fill(0));
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            rotated[c][n - 1 - r] = matrix[r][c];
+          }
+        }
+
+        // 벽차기(Wall Kick) 처리 - 간단한 좌/우/상 오프셋 시도
+        const kicks = [
+          [0, 0],   // 원본 시도
+          [-1, 0],  // 왼쪽 1칸
+          [1, 0],   // 오른쪽 1칸
+          [0, -1],  // 위쪽 1칸 (바닥 닿았을 때 띄우기)
+          [-2, 0],  // 왼쪽 2칸 (I 블록 대처용)
+          [2, 0]    // 오른쪽 2칸 (I 블록 대처용)
+        ];
+
+        for (const [ox, oy] of kicks) {
+          if (!this.checkCollision(this.currentPiece.x + ox, this.currentPiece.y + oy, rotated)) {
+            this.currentPiece.shape = rotated;
+            this.currentPiece.x += ox;
+            this.currentPiece.y += oy;
+            sound.playSFX('rotate');
+            
+            if (this.isLocking) {
+              this.lockDelayCounter = 0; // 회전 시 조작 시간 연장
+            }
+            return;
+          }
+        }
+      }
+
+      holdPiece() {
+        if (this.hasHeld || !this.currentPiece) return;
+
+        sound.playSFX('rotate');
+        const temp = this.holdPieceType;
+        this.holdPieceType = this.currentPiece.type;
+
+        if (temp === null) {
+          // 보관된 블록이 없으면 다음 블록을 스폰
+          this.spawnPiece();
+        } else {
+          // 보관되었던 블록 스폰
+          const shape = SHAPES[temp];
+          this.currentPiece = {
+            type: temp,
+            shape: JSON.parse(JSON.stringify(shape)),
+            x: Math.floor((BOARD_COLS - shape[0].length) / 2),
+            y: temp === 'I' ? -1 : 0
+          };
+          this.drawHold();
+        }
+
+        this.hasHeld = true;
+      }
+
+      triggerLockDelay() {
+        if (!this.isLocking) {
+          this.isLocking = true;
+          this.lockDelayCounter = 0;
+        }
+      }
+
+      lockPiece() {
+        if (!this.currentPiece) return;
+        const p = this.currentPiece;
+        
+        for (let r = 0; r < p.shape.length; r++) {
+          for (let c = 0; c < p.shape[r].length; c++) {
+            if (p.shape[r][c]) {
+              const boardY = p.y + r;
+              const boardX = p.x + c;
+              if (boardY >= 0) {
+                this.grid[boardY][boardX] = p.type;
+              }
+            }
+          }
+        }
+
+        sound.playSFX('lock');
+        this.clearLines();
+        this.spawnPiece();
+      }
+
+      clearLines() {
+        let linesCleared = 0;
+        
+        for (let r = BOARD_ROWS - 1; r >= 0; r--) {
+          if (this.grid[r].every(val => val !== 0)) {
+            // 라인 제거 이펙트용 파티클 생성
+            this.createLineClearParticles(r);
+            
+            // 라인 실질적 삭제 및 상단 패딩 추가
+            this.grid.splice(r, 1);
+            this.grid.unshift(Array(BOARD_COLS).fill(0));
+            linesCleared++;
+            r++; // 인덱스 보정
+          }
+        }
+
+        if (linesCleared > 0) {
+          sound.playSFX('clear');
+          this.lines += linesCleared;
+
+          // 점수 체계 (사이버펑크 보너스 배점)
+          const baseScores = [0, 100, 300, 600, 1000];
+          const linesScore = baseScores[linesCleared] * this.level;
+          this.score += linesScore;
+
+          // 콤보 이펙트 및 스크린 쉐이크 차등화
+          if (linesCleared === 4) {
+            this.triggerScreenShake(20, 12);
+            this.showComboEffect("TETRIS!");
+          } else {
+            this.triggerScreenShake(8 + linesCleared * 2, 4);
+          }
+
+          // 레벨업 계산 (10줄당 1레벨 상승)
+          const newLevel = Math.floor(this.lines / 10) + 1;
+          if (newLevel > this.level) {
+            this.level = newLevel;
+            // 낙하 속도 증가식
+            this.dropInterval = Math.max(100, 1000 - (this.level - 1) * 80);
+            this.showComboEffect(`LEVEL UP: ${this.level}`);
+          }
+
+          this.updateStats();
+        }
+      }
+
+      checkCollision(x, y, shape) {
+        for (let r = 0; r < shape.length; r++) {
+          for (let c = 0; c < shape[r].length; c++) {
+            if (shape[r][c]) {
+              const nextX = x + c;
+              const nextY = y + r;
+
+              if (nextX < 0 || nextX >= BOARD_COLS || nextY >= BOARD_ROWS) {
+                return true;
+              }
+              if (nextY >= 0 && this.grid[nextY][nextX]) {
+                return true;
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      getGhostY() {
+        if (!this.currentPiece) return 0;
+        let ghostY = this.currentPiece.y;
+        while (!this.checkCollision(this.currentPiece.x, ghostY + 1, this.currentPiece.shape)) {
+          ghostY++;
+        }
+        return ghostY;
+      }
+
+      updateStats() {
+        this.scoreEl.textContent = String(this.score).padStart(6, '0');
+        this.levelEl.textContent = String(this.level).padStart(2, '0');
+        this.linesEl.textContent = String(this.lines).padStart(3, '0');
+      }
+
+      togglePause() {
+        if (this.isGameOver) return;
+        this.isPaused = !this.isPaused;
+        if (this.isPaused) {
+          this.pauseOverlay.classList.add('active');
+        } else {
+          this.pauseOverlay.classList.remove('active');
+          this.lastTime = performance.now();
+          requestAnimationFrame((t) => this.gameLoop(t));
+        }
+      }
+
+      gameOver() {
+        this.isPlaying = false;
+        this.isGameOver = true;
+        sound.playSFX('gameover');
+        this.finalScoreEl.textContent = String(this.score).padStart(6, '0');
+        this.gameOverOverlay.classList.add('active');
+      }
+
+      // --- 비주얼 특수 효과 및 렌더러 ---
+      createLineClearParticles(rowY) {
+        // 줄이 사라질 때 픽셀 불꽃 입자 생성
+        const color = '#00f0ff';
+        const canvasY = rowY * BLOCK_SIZE + BLOCK_SIZE / 2;
+        
+        for (let col = 0; col < BOARD_COLS; col++) {
+          const type = this.grid[rowY][col];
+          const blockColor = COLORS[type] ? COLORS[type].base : color;
+          const canvasX = col * BLOCK_SIZE + BLOCK_SIZE / 2;
+          
+          for (let i = 0; i < 6; i++) {
+            this.particles.push({
+              x: canvasX + (Math.random() - 0.5) * BLOCK_SIZE,
+              y: canvasY + (Math.random() - 0.5) * BLOCK_SIZE,
+              vx: (Math.random() - 0.5) * 8,
+              vy: (Math.random() - 0.5) * 8 - 2, // 약간 위로 튀게
+              color: blockColor,
+              alpha: 1.0,
+              size: Math.random() * 4 + 2,
+              life: 1.0,
+              decay: Math.random() * 0.05 + 0.02
+            });
+          }
+        }
+      }
+
+      triggerScreenShake(duration, intensity) {
+        this.shakeDuration = duration;
+        this.shakeIntensity = intensity;
+      }
+
+      showComboEffect(text) {
+        const combo = document.createElement('div');
+        combo.className = 'combo-text';
+        combo.textContent = text;
+        
+        // 캔버스 중앙 근처에 위치 지정
+        const rect = this.boardCanvas.getBoundingClientRect();
+        combo.style.left = `${rect.left + rect.width / 2}px`;
+        combo.style.top = `${rect.top + rect.height / 3}px`;
+        
+        document.body.appendChild(combo);
+        setTimeout(() => combo.remove(), 800);
+      }
+
+      updateParticles() {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= p.decay;
+          p.life -= p.decay;
+          
+          if (p.alpha <= 0 || p.life <= 0) {
+            this.particles.splice(i, 1);
+          }
+        }
+      }
+
+      gameLoop(timestamp) {
+        if (!this.isPlaying || this.isPaused) return;
+
+        const deltaTime = timestamp - this.lastTime;
+        this.lastTime = timestamp;
+
+        // 드롭 타이머 연산
+        this.dropCounter += deltaTime;
+        if (this.dropCounter >= this.dropInterval) {
+          if (!this.moveDown()) {
+            // 이미 바닥에 다다른 상태
+            if (this.isLocking) {
+              this.lockDelayCounter += deltaTime;
+              // 조작 지연 시간(0.5초) 지난 뒤 잠금
+              if (this.lockDelayCounter >= 500) {
+                this.lockPiece();
+              }
+            }
+          } else {
+            this.isLocking = false;
+          }
+          this.dropCounter = 0;
+        } else if (this.isLocking) {
+          this.lockDelayCounter += deltaTime;
+          if (this.lockDelayCounter >= 500) {
+            this.lockPiece();
+          }
+        }
+
+        // 연출 갱신
+        this.updateParticles();
+        if (this.shakeDuration > 0) this.shakeDuration--;
+
+        this.draw();
+        
+        requestAnimationFrame((t) => this.gameLoop(t));
+      }
+
+      // --- 드로잉 헬퍼 함수 ---
+      drawBlock(ctx, x, y, type, isGhost = false) {
+        const color = COLORS[type];
+        if (!color) return;
+
+        ctx.save();
+        
+        if (isGhost) {
+          // 고스트 피스는 속이 빈 투명 네온 보더로 표현
+          ctx.strokeStyle = color.base;
+          ctx.lineWidth = 2;
+          ctx.shadowColor = color.glow;
+          ctx.shadowBlur = 8;
+          ctx.strokeRect(x * BLOCK_SIZE + 2, y * BLOCK_SIZE + 2, BLOCK_SIZE - 4, BLOCK_SIZE - 4);
+        } else {
+          // 메인 네온 블록 디자인
+          ctx.shadowColor = color.glow;
+          ctx.shadowBlur = 10;
+          
+          // 둥근 모서리 블록 연출
+          const pad = 1.5;
+          const rx = x * BLOCK_SIZE + pad;
+          const ry = y * BLOCK_SIZE + pad;
+          const rw = BLOCK_SIZE - pad * 2;
+          const rh = BLOCK_SIZE - pad * 2;
+          const radius = 5;
+
+          ctx.beginPath();
+          ctx.moveTo(rx + radius, ry);
+          ctx.lineTo(rx + rw - radius, ry);
+          ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + radius);
+          ctx.lineTo(rx + rw, ry + rh - radius);
+          ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - radius, ry + rh);
+          ctx.lineTo(rx + radius, ry + rh);
+          ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - radius);
+          ctx.lineTo(rx, ry + radius);
+          ctx.quadraticCurveTo(rx, ry, rx + radius, ry);
+          ctx.closePath();
+
+          // 내부 사이버펑크 2색 그라데이션
+          const grad = ctx.createLinearGradient(rx, ry, rx + rw, ry + rh);
+          grad.addColorStop(0, '#ffffff'); // 하이라이트 탑
+          grad.addColorStop(0.2, color.base);
+          grad.addColorStop(1, color.dark);
+          
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          // 테두리 강조선
+          ctx.strokeStyle = color.base;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      draw() {
+        const ctx = this.boardCtx;
+        
+        ctx.save();
+        
+        // 화면 진동 연출
+        if (this.shakeDuration > 0) {
+          const dx = (Math.random() - 0.5) * this.shakeIntensity;
+          const dy = (Math.random() - 0.5) * this.shakeIntensity;
+          ctx.translate(dx, dy);
+        }
+
+        // 보드 지우기
+        ctx.clearRect(0, 0, this.boardCanvas.width, this.boardCanvas.height);
+
+        // 연한 네온 격자(Grid)선 그리기
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.05)';
+        ctx.lineWidth = 1;
+        for (let r = 0; r <= BOARD_ROWS; r++) {
+          ctx.beginPath();
+          ctx.moveTo(0, r * BLOCK_SIZE);
+          ctx.lineTo(this.boardCanvas.width, r * BLOCK_SIZE);
+          ctx.stroke();
+        }
+        for (let c = 0; c <= BOARD_COLS; c++) {
+          ctx.beginPath();
+          ctx.moveTo(c * BLOCK_SIZE, 0);
+          ctx.lineTo(c * BLOCK_SIZE, this.boardCanvas.height);
+          ctx.stroke();
+        }
+
+        // 고정된 블록들 그리기
+        for (let r = 0; r < BOARD_ROWS; r++) {
+          for (let c = 0; c < BOARD_COLS; c++) {
+            if (this.grid[r][c]) {
+              this.drawBlock(ctx, c, r, this.grid[r][c]);
+            }
+          }
+        }
+
+        // 고스트 피스 그리기 (바닥 가이드)
+        if (this.currentPiece) {
+          const ghostY = this.getGhostY();
+          const p = this.currentPiece;
+          
+          // 고스트 위치가 현재 위치보다 아래에 있을 때만 렌더링
+          if (ghostY > p.y) {
+            for (let r = 0; r < p.shape.length; r++) {
+              for (let c = 0; c < p.shape[r].length; c++) {
+                if (p.shape[r][c]) {
+                  const boardY = ghostY + r;
+                  if (boardY >= 0) {
+                    this.drawBlock(ctx, p.x + c, boardY, p.type, true);
+                  }
+                }
+              }
+            }
+          }
+
+          // 현재 낙하중인 블록 그리기
+          for (let r = 0; r < p.shape.length; r++) {
+            for (let c = 0; c < p.shape[r].length; c++) {
+              if (p.shape[r][c]) {
+                const boardY = p.y + r;
+                if (boardY >= 0) {
+                  this.drawBlock(ctx, p.x + c, boardY, p.type);
+                }
+              }
+            }
+          }
+        }
+
+        // 파티클 그리기
+        this.particles.forEach(p => {
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      drawNext() {
+        const ctx = this.nextCtx;
+        ctx.clearRect(0, 0, this.nextCanvas.width, this.nextCanvas.height);
+        
+        if (!this.nextPieceType) return;
+        
+        const shape = SHAPES[this.nextPieceType];
+        const color = COLORS[this.nextPieceType];
+        const cellSize = 20; // 미니 영역은 블록 크기 축소
+        
+        // 캔버스 중앙 정렬 계산
+        const offsetX = (this.nextCanvas.width - shape[0].length * cellSize) / 2;
+        const offsetY = (this.nextCanvas.height - shape.length * cellSize) / 2;
+
+        ctx.save();
+        ctx.shadowColor = color.glow;
+        ctx.shadowBlur = 10;
+        
+        for (let r = 0; r < shape.length; r++) {
+          for (let c = 0; c < shape[r].length; c++) {
+            if (shape[r][c]) {
+              const rx = offsetX + c * cellSize;
+              const ry = offsetY + r * cellSize;
+              
+              ctx.fillStyle = color.base;
+              ctx.fillRect(rx + 1, ry + 1, cellSize - 2, cellSize - 2);
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 0.5;
+              ctx.strokeRect(rx + 1, ry + 1, cellSize - 2, cellSize - 2);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      drawHold() {
+        const ctx = this.holdCtx;
+        ctx.clearRect(0, 0, this.holdCanvas.width, this.holdCanvas.height);
+        
+        if (!this.holdPieceType) return;
+        
+        const shape = SHAPES[this.holdPieceType];
+        const color = COLORS[this.holdPieceType];
+        const cellSize = 20;
+
+        const offsetX = (this.holdCanvas.width - shape[0].length * cellSize) / 2;
+        const offsetY = (this.holdCanvas.height - shape.length * cellSize) / 2;
+
+        ctx.save();
+        // 이미 교체를 완료한 상태면 어둡게 렌더링
+        ctx.shadowColor = this.hasHeld ? 'rgba(100,100,100,0.5)' : color.glow;
+        ctx.shadowBlur = 10;
+
+        for (let r = 0; r < shape.length; r++) {
+          for (let c = 0; c < shape[r].length; c++) {
+            if (shape[r][c]) {
+              const rx = offsetX + c * cellSize;
+              const ry = offsetY + r * cellSize;
+              
+              ctx.fillStyle = this.hasHeld ? '#444' : color.base;
+              ctx.fillRect(rx + 1, ry + 1, cellSize - 2, cellSize - 2);
+              ctx.strokeStyle = this.hasHeld ? '#666' : '#ffffff';
+              ctx.lineWidth = 0.5;
+              ctx.strokeRect(rx + 1, ry + 1, cellSize - 2, cellSize - 2);
+            }
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    // 엔진 인스턴스 자동 생성
+    const gameEngine = new Game();
+  </script>
+</body>
+</html>
